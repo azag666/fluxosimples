@@ -1,0 +1,1102 @@
+import React, { useState } from 'react';
+import { 
+  MessageSquare, 
+  CreditCard, 
+  Plus, 
+  Trash2, 
+  Clock,
+  Wand2,
+  Image as ImageIcon,
+  Bot,
+  Hand,
+  TrendingUp,
+  TrendingDown,
+  LayoutDashboard,
+  ChevronDown,
+  ChevronUp,
+  MousePointerClick,
+  CheckCircle2,
+  Hourglass,
+  GripVertical,
+  Zap,
+  Users,
+  Link as LinkIcon,
+  Smartphone,
+  RefreshCw,
+  UserCheck,
+  QrCode,
+  PackagePlus,
+  Code,
+  Copy,
+  X
+} from 'lucide-react';
+
+export default function App() {
+  const [abaAtiva, setAbaAtiva] = useState('boas_vindas');
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [codigoGerado, setCodigoGerado] = useState('');
+  const [copiado, setCopiado] = useState(false);
+  
+  // Estado para simular a API de "Buscar Canais onde o bot é Admin"
+  const [canaisDisponiveis, setCanaisDisponiveis] = useState([
+    { id: '-100123456789', nome: '💎 VIP: Sinais Turbo' },
+    { id: '-100987654321', nome: '🚀 Grupo: Desafio 7 Dias' },
+  ]);
+  const [isFetchingCanais, setIsFetchingCanais] = useState(false);
+
+  // Estado Global Simplificado e Consolidado
+  const [sequenciasGlobais, setSequenciasGlobais] = useState({
+    boas_vindas: [
+      { id: '1', tipo: 'texto', titulo: 'Mensagem 1 (Abertura)', conteudo: '{saudacao}! Seja bem-vindo ao nosso funil VIP, {nome_cliente}.', delay: 1, acaoChat: 'typing', expanded: false },
+      { id: '2', tipo: 'editavel', titulo: 'Processamento Fake', passos: ['A buscar o seu registo.', 'A buscar o seu registo..', 'A buscar o seu registo...', 'Tudo certo! ✅'], intervalo: 1, delay: 2, acaoChat: 'typing', expanded: false },
+      { id: '3', tipo: 'grupo', titulo: 'Acesso ao Desafio Gratuito', destino: '-100987654321', tempo: 7, unidade: 'dias', delay: 1, acaoChat: 'typing', expanded: false },
+      { id: '4', tipo: 'planos', titulo: 'Oferta Principal (Checkout)', delay: 2, acaoChat: 'none', apagarAposClique: true, expanded: true, 
+        planos: [
+          {
+            id: 'p1', nome: 'Mentoria Elite + Acesso VIP', valor: '97,00', enviarResumo: true,
+            mensagemPix: 'Pronto, {nome_cliente}! O seu PIX foi gerado com sucesso.',
+            orderBumpAtivo: true, obMensagem: 'Aproveite! Adicione também o nosso Ebook Avançado por apenas R$ 19,90!', obAceitar: 'Sim, adicionar ao pedido!', obAceitarCor: 'green', obRecusar: 'Não, obrigado.', obRecusarCor: 'red',
+            posPagamentoAcao: 'canal_vip', posPagamentoDestino: '-100123456789',
+            elementosCheckout: [
+              { id: 'qr', tipo: 'qrcode', label: 'Mostrar QR Code PIX', ativo: true, texto: '', cor: 'blue' },
+              { id: 'copiar', tipo: 'botao', label: 'Botão: Copiar PIX', ativo: true, texto: 'Copiar Chave PIX', cor: 'blue' },
+              { id: 'verificar', tipo: 'botao', label: 'Botão: Verificar Pagamento', ativo: true, texto: 'Verificar Pagamento', cor: 'green' },
+              { id: 'voltar', tipo: 'botao', label: 'Botão: Voltar ao Início', ativo: true, texto: 'Voltar ao Menu', cor: 'gray' }
+            ]
+          }
+        ] 
+      }
+    ],
+    upsell: [],
+    downsell: [
+      { id: 'd1', tipo: 'texto', titulo: 'Recuperador 1', conteudo: 'Olá {nome_cliente}, vi que não finalizou o pagamento. Aconteceu algo?', delay: 1, acaoChat: 'typing', expanded: false },
+      { id: 'd2', tipo: 'timer', titulo: 'Espera Estratégica', tempoTimer: 15, tipoTimer: 'minutos', expanded: false },
+      { id: 'd3', tipo: 'planos', titulo: 'Oferta com Desconto', planos: [], delay: 1, acaoChat: 'none', apagarAposClique: false, expanded: false }
+    ]
+  });
+
+  const [configUpsell, setConfigUpsell] = useState({
+    gatilho: 'todos', planoId: '', tipoEnvio: 'imediato', delayMinutos: 5
+  });
+
+  const seqAtual = sequenciasGlobais[abaAtiva] || [];
+
+  const menuLateral = [
+    { id: 'divisor', label: 'FUNIL DE VENDAS', tipo: 'header' },
+    { id: 'boas_vindas', label: 'Boas-vindas', icon: Hand, tipo: 'menu' },
+    { id: 'upsell', label: 'Upsell (1-Click)', icon: TrendingUp, tipo: 'menu' },
+    { id: 'downsell', label: 'Downsell', icon: TrendingDown, tipo: 'menu' }
+  ];
+
+  // --- Função para Simular a Sincronização de Canais ---
+  const fetchCanaisTelegram = () => {
+    setIsFetchingCanais(true);
+    setTimeout(() => {
+       setCanaisDisponiveis([
+         ...canaisDisponiveis,
+         { id: '-100444455555', nome: '📚 Material de Apoio (Novo)' },
+         { id: '-100999988888', nome: '🔒 Grupo Secreto' }
+       ]);
+       setIsFetchingCanais(false);
+    }, 1500);
+  };
+
+  const atualizarSequenciaAtual = (novaSequencia) => {
+    setSequenciasGlobais(prev => ({ ...prev, [abaAtiva]: novaSequencia }));
+  };
+
+  const adicionarBloco = (tipo) => {
+    const countTipo = seqAtual.filter(b => b.tipo === tipo).length + 1;
+    const titulos = {
+      texto: `Mensagem ${countTipo}`, midia: `Mídia ${countTipo}`, planos: 'Novo Checkout/Botões',
+      timer: 'Tempo de Espera', editavel: 'Mensagem Dinâmica', grupo: 'Acesso Temporário'
+    };
+    
+    let novoBloco = { id: Date.now().toString(), tipo, titulo: titulos[tipo], delay: 2, expanded: true };
+
+    if (tipo === 'texto' || tipo === 'midia') {
+      novoBloco = { ...novoBloco, conteudo: '', acaoChat: tipo === 'midia' ? 'upload_photo' : 'typing' };
+    } else if (tipo === 'planos') {
+      novoBloco = { ...novoBloco, planos: [], acaoChat: 'none', apagarAposClique: false };
+    } else if (tipo === 'timer') {
+      novoBloco = { ...novoBloco, tempoTimer: 15, tipoTimer: 'minutos' };
+    } else if (tipo === 'editavel') {
+      novoBloco = { ...novoBloco, passos: ['A processar.', 'A processar..', 'A processar...', 'Concluído!'], intervalo: 1, acaoChat: 'typing' };
+    } else if (tipo === 'grupo') {
+      novoBloco = { ...novoBloco, destino: '', tempo: 24, unidade: 'horas', acaoChat: 'typing' };
+    }
+    
+    atualizarSequenciaAtual([...seqAtual.map(s => ({...s, expanded: false})), novoBloco]);
+  };
+
+  const removerBloco = (id) => atualizarSequenciaAtual(seqAtual.filter(b => b.id !== id));
+
+  const moverBloco = (index, direcao) => {
+    if ((direcao === -1 && index === 0) || (direcao === 1 && index === seqAtual.length - 1)) return;
+    const nova = [...seqAtual];
+    const temp = nova[index];
+    nova[index] = nova[index + direcao];
+    nova[index + direcao] = temp;
+    atualizarSequenciaAtual(nova);
+  };
+
+  const toggleExpandir = (id) => {
+    atualizarSequenciaAtual(seqAtual.map(b => b.id === id ? { ...b, expanded: !b.expanded } : { ...b, expanded: false }));
+  };
+
+  const atualizarBloco = (id, campo, valor) => {
+    atualizarSequenciaAtual(seqAtual.map(b => b.id === id ? { ...b, [campo]: valor } : b));
+  };
+
+  const inserirVariavel = (blocoId, variavel, campo = 'conteudo') => {
+    const bloco = seqAtual.find(b => b.id === blocoId);
+    if (bloco) atualizarBloco(blocoId, campo, (bloco[campo] || '') + variavel);
+  };
+
+  const adicionarPlanoNoBloco = (blocoId) => {
+    const bloco = seqAtual.find(b => b.id === blocoId);
+    if (!bloco) return;
+    const novoPlano = {
+      id: Date.now().toString(), nome: 'Novo Plano', valor: '97,00', enviarResumo: true,
+      mensagemPix: 'Pronto, {nome_cliente}! O seu PIX foi gerado com sucesso.',
+      orderBumpAtivo: false, obMensagem: 'Adicione também nosso Ebook Avançado por R$ 19,90!', obAceitar: 'Sim, adicionar!', obAceitarCor: 'green', obRecusar: 'Não, obrigado.', obRecusarCor: 'red',
+      posPagamentoAcao: 'canal_vip', posPagamentoDestino: '',
+      elementosCheckout: [
+        { id: 'qr', tipo: 'qrcode', label: 'Mostrar QR Code PIX', ativo: true, texto: '', cor: 'blue' },
+        { id: 'copiar', tipo: 'botao', label: 'Botão: Copiar PIX', ativo: true, texto: 'Copiar Chave PIX', cor: 'blue' },
+        { id: 'verificar', tipo: 'botao', label: 'Botão: Verificar Pagamento', ativo: true, texto: 'Verificar Pagamento', cor: 'green' },
+        { id: 'voltar', tipo: 'botao', label: 'Botão: Voltar ao Início', ativo: true, texto: 'Voltar ao Menu', cor: 'gray' }
+      ]
+    };
+    atualizarBloco(blocoId, 'planos', [...(bloco.planos || []), novoPlano]);
+  };
+
+  const atualizarPlanoNoBloco = (blocoId, planoId, campo, valor) => {
+    const bloco = seqAtual.find(b => b.id === blocoId);
+    if (!bloco) return;
+    atualizarBloco(blocoId, 'planos', bloco.planos.map(p => p.id === planoId ? { ...p, [campo]: valor } : p));
+  };
+
+  const removerPlanoNoBloco = (blocoId, planoId) => {
+    const bloco = seqAtual.find(b => b.id === blocoId);
+    if (!bloco) return;
+    atualizarBloco(blocoId, 'planos', bloco.planos.filter(p => p.id !== planoId));
+  };
+
+  const moverElementoCheckout = (blocoId, planoId, index, direcao) => {
+    const bloco = seqAtual.find(b => b.id === blocoId);
+    if (!bloco) return;
+    const plano = bloco.planos.find(p => p.id === planoId);
+    if (!plano || (direcao === -1 && index === 0) || (direcao === 1 && index === plano.elementosCheckout.length - 1)) return;
+
+    const novosElementos = [...plano.elementosCheckout];
+    const temp = novosElementos[index];
+    novosElementos[index] = novosElementos[index + direcao];
+    novosElementos[index + direcao] = temp;
+
+    atualizarPlanoNoBloco(blocoId, planoId, 'elementosCheckout', novosElementos);
+  };
+
+  const atualizarElementoCheckout = (blocoId, planoId, elementoId, campo, valor) => {
+    const bloco = seqAtual.find(b => b.id === blocoId);
+    if (!bloco) return;
+    const plano = bloco.planos.find(p => p.id === planoId);
+    if (!plano) return;
+
+    const novosElementos = plano.elementosCheckout.map(el => 
+      el.id === elementoId ? { ...el, [campo]: valor } : el
+    );
+    atualizarPlanoNoBloco(blocoId, planoId, 'elementosCheckout', novosElementos);
+  };
+
+  // =========================================================================
+  // GERADOR DE CÓDIGO PYTHON (PIX Copia e Cola Único)
+  // =========================================================================
+  const gerarCodigoPython = () => {
+    let code = `# IMPORTANTE: Para garantir que as cores de fundo nativas funcionam, atualize a biblioteca no Colab executando numa célula acima:\n# !pip install -U pyTelegramBotAPI\n\nimport telebot\nfrom telebot.types import InlineKeyboardMarkup, InlineKeyboardButton\ntry:\n    from telebot.types import CopyTextButton\nexcept ImportError:\n    CopyTextButton = None\nimport time\nimport threading\nfrom datetime import datetime\n\n# ==========================================\n# CONFIGURAÇÕES DO BOT\n# ==========================================\nTOKEN = 'SEU_TOKEN_AQUI'\nbot = telebot.TeleBot(TOKEN)\n\nbot.remove_webhook()\nprint("✅ Webhooks limpos. A iniciar escuta...")\n\n`;
+
+    code += `# ==========================================\n# FUNÇÕES AUXILIARES\n# ==========================================\ndef get_saudacao():\n    hora = datetime.now().hour\n    if 5 <= hora < 12: return 'Bom dia'\n    elif 12 <= hora < 18: return 'Boa tarde'\n    else: return 'Boa noite'\n\ndef substituir_variaveis(texto, user, extras=None):\n    if not texto: return ""\n    nome = user.first_name or "Cliente"\n    texto = texto.replace('{nome_cliente}', nome)\n    texto = texto.replace('{saudacao}', get_saudacao())\n    if extras:\n        for key, value in extras.items():\n            texto = texto.replace(f'{{{key}}}', str(value))\n    return texto\n\ndef remover_usuario_grupo(chat_id, user_id, tempo_segundos):\n    def kick():\n        try:\n            bot.kick_chat_member(chat_id, user_id)\n            print(f"👢 Utilizador {user_id} removido do grupo após o tempo expirar.")\n        except Exception:\n            pass\n    threading.Timer(tempo_segundos, kick).start()\n\n`;
+
+    const compilarBlocos = (blocosArray, contextoMsg, indent = "    ") => {
+        let blockCode = "";
+        blocosArray.forEach((bloco, idx) => {
+            blockCode += `\n${indent}# --- Passo ${idx + 1}: ${bloco.titulo} ---\n`;
+            
+            if (bloco.apagarAposClique && contextoMsg === 'call') {
+                blockCode += `${indent}try:\n${indent}    bot.delete_message(chat_id, call.message.message_id)\n${indent}except:\n${indent}    pass\n`;
+            }
+
+            if (bloco.tipo !== 'timer' && bloco.delay > 0) {
+                blockCode += `${indent}time.sleep(${bloco.delay})\n`;
+            }
+            
+            let acaoSegura = bloco.acaoChat || 'typing';
+            if (bloco.tipo !== 'timer' && acaoSegura !== 'none' && acaoSegura !== 'undefined') {
+                blockCode += `${indent}bot.send_chat_action(chat_id, '${acaoSegura}')\n`;
+            }
+
+            if (bloco.tipo === 'texto') {
+                blockCode += `${indent}texto_b${bloco.id} = substituir_variaveis(${JSON.stringify(bloco.conteudo)}, user)\n`;
+                blockCode += `${indent}bot.send_message(chat_id, texto_b${bloco.id})\n`;
+            } 
+            else if (bloco.tipo === 'midia') {
+                blockCode += `${indent}legenda_b${bloco.id} = substituir_variaveis(${JSON.stringify(bloco.conteudo)}, user)\n`;
+                blockCode += `${indent}bot.send_photo(chat_id, "https://via.placeholder.com/600x400.png?text=Midia+Simulada", caption=legenda_b${bloco.id})\n`;
+            }
+            else if (bloco.tipo === 'editavel') {
+                blockCode += `${indent}passos_b${bloco.id} = ${JSON.stringify(bloco.passos)}\n`;
+                blockCode += `${indent}if passos_b${bloco.id}:\n`;
+                blockCode += `${indent}    msg_editavel_b${bloco.id} = bot.send_message(chat_id, passos_b${bloco.id}[0])\n`;
+                blockCode += `${indent}    for passo in passos_b${bloco.id}[1:]:\n`;
+                blockCode += `${indent}        time.sleep(${bloco.intervalo})\n`;
+                blockCode += `${indent}        try:\n`;
+                blockCode += `${indent}            bot.edit_message_text(passo, chat_id=chat_id, message_id=msg_editavel_b${bloco.id}.message_id)\n`;
+                blockCode += `${indent}        except Exception:\n`;
+                blockCode += `${indent}            pass\n`;
+            }
+            else if (bloco.tipo === 'grupo') {
+                let fator = bloco.unidade === 'dias' ? 86400 : (bloco.unidade === 'horas' ? 3600 : 60);
+                let segundosTotais = bloco.tempo * fator;
+                blockCode += `${indent}remover_usuario_grupo(chat_id="${bloco.destino || 'ID_DO_GRUPO'}", user_id=user.id, tempo_segundos=${segundosTotais})\n`;
+                blockCode += `${indent}markup_b${bloco.id} = InlineKeyboardMarkup(row_width=1)\n`;
+                blockCode += `${indent}markup_b${bloco.id}.add(InlineKeyboardButton("🌟 Entrar no Grupo (${bloco.tempo} ${bloco.unidade})", url="https://t.me/grupo_temporario"))\n`;
+                blockCode += `${indent}bot.send_message(chat_id, "O seu acesso foi libertado:", reply_markup=markup_b${bloco.id})\n`;
+            }
+            else if (bloco.tipo === 'timer') {
+                let fator = bloco.tipoTimer === 'dias' ? 86400 : (bloco.tipoTimer === 'horas' ? 3600 : 60);
+                blockCode += `${indent}time.sleep(${bloco.tempoTimer * fator})\n`;
+            }
+            else if (bloco.tipo === 'planos') {
+                blockCode += `${indent}markup_p${bloco.id} = InlineKeyboardMarkup(row_width=1)\n`;
+                if(bloco.planos && bloco.planos.length > 0) {
+                    bloco.planos.forEach((p) => {
+                        blockCode += `${indent}try:\n${indent}    markup_p${bloco.id}.add(InlineKeyboardButton("🛒 " + ${JSON.stringify(p.nome)} + " - R$ " + ${JSON.stringify(p.valor)}, callback_data="checkout_plano_${p.id}", style="primary"))\n${indent}except TypeError:\n${indent}    markup_p${bloco.id}.add(InlineKeyboardButton("🛒 " + ${JSON.stringify(p.nome)} + " - R$ " + ${JSON.stringify(p.valor)}, callback_data="checkout_plano_${p.id}"))\n`;
+                    });
+                } else {
+                    blockCode += `${indent}markup_p${bloco.id}.add(InlineKeyboardButton("⚠️ Checkout Vazio", callback_data="none"))\n`;
+                }
+                blockCode += `${indent}bot.send_message(chat_id, "🔥 Selecione uma opção abaixo para continuar:", reply_markup=markup_p${bloco.id})\n`;
+            }
+        });
+        return blockCode;
+    };
+
+    // 1. GERAR FUNIL DE BOAS VINDAS E INTEGRAÇÃO DE PLANOS
+    code += `# ==========================================\n# FUNIL: INÍCIO E PROCESSAMENTO (/start)\n# ==========================================\n@bot.message_handler(commands=['start'])\ndef funil_boas_vindas(message):\n    chat_id = message.chat.id\n    user = message.from_user\n    print(f"📥 Sequência iniciada para: {user.first_name}")\n`;
+    code += compilarBlocos(sequenciasGlobais.boas_vindas, 'message');
+
+    // 3. GERAR HANDLERS INDIVIDUAIS DE CHECKOUT
+    code += `\n# ==========================================\n# HANDLERS DE CHECKOUT NATIVO E PIX\n# ==========================================\n`;
+    const todosOsBlocos = Object.values(sequenciasGlobais).flat();
+    todosOsBlocos.forEach(bloco => {
+      if(bloco.tipo === 'planos' && bloco.planos) {
+        bloco.planos.forEach((p) => {
+           code += `\n@bot.callback_query_handler(func=lambda call: call.data == 'checkout_plano_${p.id}')\ndef processar_plano_${p.id}(call):\n    chat_id = call.message.chat.id\n    user = call.from_user\n    try:\n        bot.delete_message(chat_id, call.message.message_id)\n    except:\n        pass\n`;
+           
+           if(p.orderBumpAtivo) {
+             let emojiObAceitar = p.obAceitarCor === 'green' ? '🟢 ' : p.obAceitarCor === 'red' ? '🔴 ' : p.obAceitarCor === 'blue' ? '🔵 ' : '';
+             let emojiObRecusar = p.obRecusarCor === 'red' ? '🔴 ' : p.obRecusarCor === 'green' ? '🟢 ' : p.obRecusarCor === 'blue' ? '🔵 ' : '';
+             
+             let textoObAceitar = emojiObAceitar + p.obAceitar;
+             let textoObRecusar = emojiObRecusar + p.obRecusar;
+
+             let styleObAceitar = p.obAceitarCor === 'green' ? ', style="success"' : p.obAceitarCor === 'red' ? ', style="danger"' : p.obAceitarCor === 'blue' ? ', style="primary"' : '';
+             let styleObRecusar = p.obRecusarCor === 'red' ? ', style="danger"' : p.obRecusarCor === 'green' ? ', style="success"' : p.obRecusarCor === 'blue' ? ', style="primary"' : '';
+             
+             code += `    markup = InlineKeyboardMarkup(row_width=2)\n    try:\n        markup.add(\n            InlineKeyboardButton(${JSON.stringify(textoObAceitar)}, callback_data="pix_${p.id}_com_ob"${styleObAceitar}),\n            InlineKeyboardButton(${JSON.stringify(textoObRecusar)}, callback_data="pix_${p.id}_sem_ob"${styleObRecusar})\n        )\n    except TypeError:\n        markup.add(\n            InlineKeyboardButton(${JSON.stringify(textoObAceitar)}, callback_data="pix_${p.id}_com_ob"),\n            InlineKeyboardButton(${JSON.stringify(textoObRecusar)}, callback_data="pix_${p.id}_sem_ob")\n        )\n    bot.send_message(chat_id, ${JSON.stringify(p.obMensagem)}, reply_markup=markup)\n\n`;
+             code += `@bot.callback_query_handler(func=lambda call: call.data in ['pix_${p.id}_com_ob', 'pix_${p.id}_sem_ob'])\ndef gerar_pix_${p.id}(call):\n    chat_id = call.message.chat.id\n    user = call.from_user\n    try:\n        bot.delete_message(chat_id, call.message.message_id)\n    except:\n        pass\n\n    if call.data == 'pix_${p.id}_com_ob':\n        nome_final = "${p.nome} + Oferta Extra"\n        valor_final = "Calculado pelo Sistema"\n    else:\n        nome_final = "${p.nome}"\n        valor_final = "${p.valor}"\n\n`;
+           } else {
+             code += `    nome_final = "${p.nome}"\n    valor_final = "${p.valor}"\n\n`;
+           }
+
+           let indent = "    ";
+           if(p.enviarResumo) {
+             code += `${indent}resumo_msg = f"🧾 *Resumo do Pedido*\\n\\n*Plano:* {nome_final}\\n*Total:* R$ {valor_final}\\n\\nA gerar o seu pagamento..."\n`;
+             code += `${indent}msg_resumo = bot.send_message(chat_id, resumo_msg, parse_mode="Markdown")\n`;
+             code += `${indent}time.sleep(2)\n`;
+             code += `${indent}try:\n${indent}    bot.delete_message(chat_id, msg_resumo.message_id)\n${indent}except:\n${indent}    pass\n\n`;
+           }
+
+           code += `${indent}# === PIX MANUAL (COPIA E COLA) ===\n`;
+           code += `${indent}extras = {'nome_plano': nome_final, 'valor_total': valor_final}\n`;
+           code += `${indent}texto_pix = substituir_variaveis(${JSON.stringify(p.mensagemPix)}, user, extras)\n`;
+           code += `${indent}chave_pix = "00020126580014br.gov.bcb.pix01361234567890123456789052040000530398654041.005802BR5909SAO PAULO6008NOME FAKE62070503***63041234"\n`;
+           code += `${indent}qr_code_url = f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={chave_pix}"\n\n`;
+           code += `${indent}markup = InlineKeyboardMarkup(row_width=1)\n`;
+           
+           let hasQrCode = false;
+           p.elementosCheckout.forEach(el => {
+             if(el.ativo) {
+                let emojiBtn = el.cor === 'green' ? '🟢 ' : el.cor === 'red' ? '🔴 ' : el.cor === 'blue' ? '🔵 ' : '';
+                let textoBtn = emojiBtn + el.texto;
+                let styleBtn = el.cor === 'green' ? ', style="success"' : el.cor === 'red' ? ', style="danger"' : el.cor === 'blue' ? ', style="primary"' : '';
+                
+                if(el.tipo === 'qrcode') {
+                  hasQrCode = true;
+                } else if(el.id === 'copiar') {
+                  code += `${indent}try:\n${indent}    if CopyTextButton:\n${indent}        markup.add(InlineKeyboardButton(${JSON.stringify(textoBtn)}, copy_text=CopyTextButton(text=chave_pix)${styleBtn}))\n${indent}    else:\n${indent}        markup.add(InlineKeyboardButton(${JSON.stringify(textoBtn)}, callback_data="alerta_copiar"${styleBtn}))\n${indent}except TypeError:\n${indent}    if CopyTextButton:\n${indent}        markup.add(InlineKeyboardButton(${JSON.stringify(textoBtn)}, copy_text=CopyTextButton(text=chave_pix)))\n${indent}    else:\n${indent}        markup.add(InlineKeyboardButton(${JSON.stringify(textoBtn)}, callback_data="alerta_copiar"))\n`;
+                } else if(el.id === 'verificar') {
+                  code += `${indent}try:\n${indent}    markup.add(InlineKeyboardButton(${JSON.stringify(textoBtn)}, callback_data="verificar_pagamento"${styleBtn}))\n${indent}except TypeError:\n${indent}    markup.add(InlineKeyboardButton(${JSON.stringify(textoBtn)}, callback_data="verificar_pagamento"))\n`;
+                } else if(el.id === 'voltar') {
+                  code += `${indent}try:\n${indent}    markup.add(InlineKeyboardButton(${JSON.stringify(textoBtn)}, callback_data="voltar_inicio"${styleBtn}))\n${indent}except TypeError:\n${indent}    markup.add(InlineKeyboardButton(${JSON.stringify(textoBtn)}, callback_data="voltar_inicio"))\n`;
+                }
+             }
+           });
+
+           code += `\n${indent}texto_completo = f"{texto_pix}\\n\\n\`{chave_pix}\`"\n`;
+           if(hasQrCode) {
+               code += `${indent}bot.send_photo(chat_id, qr_code_url, caption=texto_completo, parse_mode="Markdown", reply_markup=markup)\n\n`;
+           } else {
+               code += `${indent}bot.send_message(chat_id, texto_completo, parse_mode="Markdown", reply_markup=markup)\n\n`;
+           }
+           
+        });
+      }
+    });
+
+    code += `# ==========================================\n# AÇÕES DE VERIFICAÇÃO E UTILIDADES\n# ==========================================\n@bot.callback_query_handler(func=lambda call: call.data == 'voltar_inicio')\ndef voltar(call):\n    try: bot.delete_message(call.message.chat.id, call.message.message_id)\n    except: pass\n    funil_boas_vindas(call.message)\n\n@bot.callback_query_handler(func=lambda call: call.data == 'verificar_pagamento')\ndef verificar(call):\n    bot.answer_callback_query(call.id, "A aguardar confirmação do banco... Tente novamente em 2 minutos.", show_alert=True)\n\n@bot.callback_query_handler(func=lambda call: call.data == 'alerta_copiar')\ndef alerta_copiar(call):\n    bot.answer_callback_query(call.id, "A sua versão do Telegram não suporta a cópia direta. Copie a chave Pix manualmente na mensagem!", show_alert=True)\n\nprint("🤖 Funil PIX Compilado e a correr! Envie /start no Telegram.")\nbot.infinity_polling()\n`;
+
+    return code;
+  };
+
+  const handleExportar = () => {
+    setCodigoGerado(gerarCodigoPython());
+    setShowExportModal(true);
+  };
+
+  const copiarCodigo = () => {
+    const textArea = document.createElement("textarea");
+    textArea.value = codigoGerado;
+    textArea.style.position = "fixed";
+    textArea.style.left = "-99999px";
+    textArea.style.top = "-99999px";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch (err) {
+      console.error('Falha ao copiar:', err);
+    }
+    document.body.removeChild(textArea);
+  };
+
+  // --- RENDERIZADORES DE CONTEÚDO ---
+  const renderEditorTexto = (bloco) => (
+    <div className="space-y-4">
+      <div>
+        <label className="block text-sm font-bold text-slate-700 mb-2">Copy da Mensagem</label>
+        <textarea
+          rows="4"
+          value={bloco.conteudo}
+          onChange={(e) => atualizarBloco(bloco.id, 'conteudo', e.target.value)}
+          className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none bg-slate-50 focus:bg-white transition-all text-sm"
+          placeholder="Digite a mensagem..."
+        />
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-slate-500 flex items-center gap-1"><Zap className="w-3 h-3"/> Inserir:</span>
+          {['{nome_cliente}', '{saudacao}', '{email_cliente}'].map(v => (
+            <button key={v} onClick={() => inserirVariavel(bloco.id, v)} className="text-[11px] font-medium bg-blue-50 text-blue-600 px-2 py-1 rounded-md border border-blue-100 hover:bg-blue-100 transition-colors">{v}</button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderEditorEditavel = (bloco) => (
+    <div className="space-y-4">
+      <div className="bg-blue-50 border border-blue-100 rounded-xl p-5 mb-4">
+        <h4 className="font-bold text-blue-900 text-sm flex items-center gap-2"><RefreshCw className="w-4 h-4"/> Auto-Edição da Mensagem</h4>
+        <p className="text-xs text-blue-800/80 mt-1">O bot enviará o Passo 1, e editará a mesma mensagem para o Passo 2, Passo 3, criando um efeito visual de carregamento ou processamento antes de prosseguir.</p>
+      </div>
+
+      <div className="space-y-3">
+        {(bloco.passos || []).map((passo, index) => (
+          <div key={index} className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0 border border-slate-200">{index + 1}</div>
+            <input 
+              type="text" 
+              value={passo} 
+              onChange={(e) => {
+                const novos = [...bloco.passos];
+                novos[index] = e.target.value;
+                atualizarBloco(bloco.id, 'passos', novos);
+              }}
+              className="flex-1 px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium"
+              placeholder={`Ex: A carregar${'.'.repeat(index + 1)}`}
+            />
+            <button 
+              onClick={() => {
+                if(bloco.passos.length > 2) atualizarBloco(bloco.id, 'passos', bloco.passos.filter((_, i) => i !== index));
+              }}
+              disabled={bloco.passos?.length <= 2}
+              className="p-2 text-slate-400 hover:text-red-500 disabled:opacity-30 transition-colors"
+            >
+              <Trash2 className="w-4 h-4"/>
+            </button>
+          </div>
+        ))}
+      </div>
+      
+      <div className="flex items-center justify-between pt-2">
+        <button 
+          onClick={() => atualizarBloco(bloco.id, 'passos', [...bloco.passos, 'Novo passo...'])}
+          className="text-sm font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 bg-blue-50 px-3 py-1.5 rounded-lg"
+        >
+          <Plus className="w-4 h-4"/> Adicionar Passo
+        </button>
+        
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-slate-600">Intervalo de edição:</span>
+          <input 
+            type="number" 
+            value={bloco.intervalo} 
+            onChange={(e) => atualizarBloco(bloco.id, 'intervalo', Number(e.target.value))}
+            className="w-16 px-2 py-1 text-center border border-slate-300 rounded-md outline-none font-bold text-sm" min="1"
+          />
+          <span className="text-xs font-bold text-slate-500">seg</span>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderEditorGrupo = (bloco) => (
+    <div className="space-y-5">
+      <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-5">
+        <h4 className="font-bold text-indigo-900 text-sm flex items-center gap-2"><UserCheck className="w-4 h-4"/> Acesso Temporário</h4>
+        <p className="text-xs text-indigo-800/80 mt-1">O bot adicionará o utilizador no grupo configurado e, ao fim do tempo, irá removê-lo (KICK) automaticamente.</p>
+      </div>
+      
+      <div className="flex flex-col md:flex-row gap-4">
+        <div className="flex-1">
+          <label className="block text-xs font-bold text-slate-600 mb-1">Selecionar Grupo/Canal Destino</label>
+          <div className="flex gap-2">
+            <select 
+              value={bloco.destino}
+              onChange={(e) => atualizarBloco(bloco.id, 'destino', e.target.value)}
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium"
+            >
+              <option value="">Selecione um grupo onde o bot é Admin...</option>
+              {canaisDisponiveis.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
+            <button onClick={fetchCanaisTelegram} disabled={isFetchingCanais} className="shrink-0 p-2 border border-slate-200 bg-white hover:bg-slate-50 rounded-lg transition-colors" title="Sincronizar Canais">
+              <RefreshCw className={`w-5 h-5 text-indigo-600 ${isFetchingCanais ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        </div>
+        <div className="w-full md:w-auto">
+          <label className="block text-xs font-bold text-slate-600 mb-1">Tempo de Permanência</label>
+          <div className="flex items-center gap-2">
+            <input 
+              type="number" value={bloco.tempo} 
+              onChange={(e) => atualizarBloco(bloco.id, 'tempo', Number(e.target.value))} 
+              className="w-20 px-3 py-2 text-center border border-slate-200 rounded-lg outline-none text-sm font-bold bg-white focus:ring-2 focus:ring-indigo-500" min="1"
+            />
+            <select 
+              value={bloco.unidade} 
+              onChange={(e) => atualizarBloco(bloco.id, 'unidade', e.target.value)} 
+              className="px-3 py-2 border border-slate-200 rounded-lg bg-white outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-bold text-slate-700"
+            >
+              <option value="horas">Horas</option>
+              <option value="dias">Dias</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderEditorPlanos = (bloco) => (
+    <div className="space-y-6">
+      
+      <div className="flex items-center justify-between bg-slate-50 p-4 rounded-xl border border-slate-200">
+        <div>
+          <h4 className="font-bold text-slate-800 text-sm">Comportamento Geral dos Botões</h4>
+          <p className="text-xs text-slate-500 mt-0.5">O que acontece quando o utilizador clica num botão de plano?</p>
+        </div>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={bloco.apagarAposClique} onChange={(e) => atualizarBloco(bloco.id, 'apagarAposClique', e.target.checked)} className="rounded text-blue-500 focus:ring-blue-500 border-slate-300 w-4 h-4"/>
+          <span className="text-xs font-bold text-slate-700 bg-white px-2 py-1 rounded border border-slate-200 shadow-sm">Apagar mensagem atual (Limpar chat)</span>
+        </label>
+      </div>
+
+      <div className="flex justify-between items-center bg-amber-50 p-5 rounded-xl border border-amber-100">
+        <div>
+          <h4 className="font-bold text-amber-900 text-sm">Geração de Pagamento</h4>
+          <p className="text-xs text-amber-700 mt-0.5">Configure os planos, envio do PIX Copia e Cola, Order Bump e Entrega.</p>
+        </div>
+        <button onClick={() => adicionarPlanoNoBloco(bloco.id)} className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg transition-colors shadow-sm flex items-center gap-1">
+          <Plus className="w-3 h-3"/> Criar Plano
+        </button>
+      </div>
+      
+      <div className="space-y-4">
+        {(bloco.planos || []).map((plano, index) => (
+          <div key={plano.id} className="border border-slate-200 rounded-xl bg-white shadow-sm overflow-hidden">
+            <div className="p-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+              <span className="font-bold text-slate-700 text-sm uppercase tracking-wider">Plano {index + 1}</span>
+              <button onClick={() => removerPlanoNoBloco(bloco.id, plano.id)} className="text-red-500 hover:text-red-700 p-1 transition-colors"><Trash2 className="w-4 h-4" /></button>
+            </div>
+            
+            <div className="p-5 space-y-6">
+              
+              <div className="flex flex-col md:flex-row gap-4">
+                <div className="flex-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">Nome do Produto/Plano</label>
+                  <input type="text" value={plano.nome} onChange={(e) => atualizarPlanoNoBloco(bloco.id, plano.id, 'nome', e.target.value)} placeholder="Ex: Mentoria Elite" className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none text-sm font-medium"/>
+                </div>
+                <div className="w-full md:w-1/3">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">Valor (R$)</label>
+                  <input type="text" value={plano.valor} onChange={(e) => atualizarPlanoNoBloco(bloco.id, plano.id, 'valor', e.target.value)} placeholder="97,00" className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none text-sm font-medium"/>
+                </div>
+              </div>
+
+              {/* Geração PIX & Elementos do Checkout */}
+              <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-5 animate-in fade-in">
+                <div>
+                  <h5 className="font-bold text-sm text-slate-800">Checkout Manual (PIX)</h5>
+                  <p className="text-xs text-slate-500">Configure a mensagem enviada e a ordem/cor dos botões nativos.</p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Mensagem Dinâmica (Enviada junto com a chave PIX)</label>
+                  <textarea value={plano.mensagemPix} onChange={(e) => atualizarPlanoNoBloco(bloco.id, plano.id, 'mensagemPix', e.target.value)} rows="2" className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none text-sm resize-y" placeholder="A sua chave PIX copia e cola..."></textarea>
+                  <div className="mt-1 flex gap-2">
+                    {['{nome_cliente}', '{nome_plano}', '{valor_total}'].map(v => (
+                      <button key={v} onClick={() => {
+                        const novo = (plano.mensagemPix || '') + v;
+                        atualizarPlanoNoBloco(bloco.id, plano.id, 'mensagemPix', novo);
+                      }} className="text-[10px] font-bold bg-amber-50 text-amber-700 px-2 py-0.5 rounded border border-amber-200 hover:bg-amber-100">{v}</button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Elementos Reordenáveis do Checkout com Cor API */}
+                <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+                  <div className="bg-slate-100 px-3 py-2 border-b border-slate-200">
+                    <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">Interface do Checkout (Visibilidade, Cor API e Ordem)</span>
+                  </div>
+                  <div className="divide-y divide-slate-100">
+                    {(plano.elementosCheckout || []).map((el, elIndex) => (
+                      <div key={el.id} className="p-3 flex flex-col md:flex-row md:items-center gap-3 hover:bg-slate-50 transition-colors">
+                        
+                        <div className="flex items-center gap-2 md:w-1/4">
+                          <div className="flex flex-col">
+                            <button onClick={() => moverElementoCheckout(bloco.id, plano.id, elIndex, -1)} disabled={elIndex === 0} className="p-0.5 text-slate-400 hover:text-blue-600 disabled:opacity-30"><ChevronUp className="w-3 h-3"/></button>
+                            <button onClick={() => moverElementoCheckout(bloco.id, plano.id, elIndex, 1)} disabled={elIndex === plano.elementosCheckout.length - 1} className="p-0.5 text-slate-400 hover:text-blue-600 disabled:opacity-30"><ChevronDown className="w-3 h-3"/></button>
+                          </div>
+                          
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input 
+                              type="checkbox" checked={el.ativo} 
+                              onChange={(e) => atualizarElementoCheckout(bloco.id, plano.id, el.id, 'ativo', e.target.checked)}
+                              className="rounded text-blue-500 focus:ring-blue-500 border-slate-300 w-4 h-4"
+                            />
+                            <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                              {el.tipo === 'qrcode' ? <QrCode className="w-3.5 h-3.5 text-slate-400"/> : <MousePointerClick className="w-3.5 h-3.5 text-slate-400"/>}
+                              {el.label}
+                            </span>
+                          </label>
+                        </div>
+
+                        <div className="flex-1 pl-6 md:pl-0 flex flex-col sm:flex-row items-center gap-2">
+                          {el.tipo === 'botao' ? (
+                            <>
+                              <input 
+                                type="text" value={el.texto} 
+                                onChange={(e) => atualizarElementoCheckout(bloco.id, plano.id, el.id, 'texto', e.target.value)}
+                                disabled={!el.ativo}
+                                placeholder="Texto do Botão"
+                                className="flex-1 w-full px-3 py-1.5 border border-slate-200 rounded-md outline-none text-xs font-medium focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-400"
+                              />
+                              <select
+                                value={el.cor || 'blue'}
+                                onChange={(e) => atualizarElementoCheckout(bloco.id, plano.id, el.id, 'cor', e.target.value)}
+                                disabled={!el.ativo}
+                                className={`w-full sm:w-auto px-2 py-1.5 border rounded-md outline-none text-xs font-bold disabled:opacity-50
+                                  ${el.cor === 'green' ? 'border-emerald-200 text-emerald-700 bg-emerald-50' : 
+                                    el.cor === 'red' ? 'border-red-200 text-red-700 bg-red-50' : 
+                                    el.cor === 'gray' ? 'border-slate-200 text-slate-700 bg-slate-50' : 
+                                    'border-blue-200 text-blue-700 bg-blue-50'}`}
+                              >
+                                <option value="blue">🔵 Azul (Primary)</option>
+                                <option value="green">🟢 Verde (Success)</option>
+                                <option value="red">🔴 Vermelho (Danger)</option>
+                                <option value="gray">⚪ Cinza (Padrão)</option>
+                              </select>
+                            </>
+                          ) : (
+                            <span className="text-[11px] text-slate-400 italic">Exibe a imagem gerada pelo banco.</span>
+                          )}
+                        </div>
+
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+
+              {/* Order Bump */}
+              <div className={`p-4 rounded-xl border-2 transition-colors ${plano.orderBumpAtivo ? 'border-blue-400 bg-blue-50/30' : 'border-slate-100 bg-slate-50'}`}>
+                <label className="flex items-center gap-3 cursor-pointer mb-2">
+                  <div className={`w-10 h-5 rounded-full flex items-center transition-colors px-1 ${plano.orderBumpAtivo ? 'bg-blue-500' : 'bg-slate-300'}`}>
+                    <div className={`w-3 h-3 bg-white rounded-full shadow-sm transform transition-transform ${plano.orderBumpAtivo ? 'translate-x-5' : 'translate-x-0'}`} />
+                  </div>
+                  <input type="checkbox" className="hidden" checked={plano.orderBumpAtivo} onChange={(e) => atualizarPlanoNoBloco(bloco.id, plano.id, 'orderBumpAtivo', e.target.checked)}/>
+                  <div>
+                    <p className="text-sm font-bold text-slate-800">Ativar Order Bump (Oferta Adicional)</p>
+                    <p className="text-xs text-slate-500">Oferta extra exibida antes da geração do PIX do plano principal.</p>
+                  </div>
+                </label>
+
+                {plano.orderBumpAtivo && (
+                  <div className="space-y-4 mt-4 pt-4 border-t border-blue-100 animate-in fade-in slide-in-from-top-2">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Copy da Oferta (Order Bump)</label>
+                      <textarea value={plano.obMensagem} onChange={(e) => atualizarPlanoNoBloco(bloco.id, plano.id, 'obMensagem', e.target.value)} rows="2" className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm resize-y"></textarea>
+                    </div>
+                    
+                    <div className="flex flex-col md:flex-row gap-3">
+                      <div className="flex-1 flex gap-2 items-start">
+                        <div className="flex-1">
+                            <label className="block text-xs font-bold text-slate-600 mb-1">Botão: Aceitar Oferta</label>
+                            <input type="text" value={plano.obAceitar} onChange={(e) => atualizarPlanoNoBloco(bloco.id, plano.id, 'obAceitar', e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-500 outline-none text-sm font-semibold"/>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-600 mb-1">Cor</label>
+                            <select value={plano.obAceitarCor || 'green'} onChange={(e) => atualizarPlanoNoBloco(bloco.id, plano.id, 'obAceitarCor', e.target.value)} className={`w-12 h-[38px] border rounded-lg outline-none flex items-center justify-center ${plano.obAceitarCor === 'blue' ? 'bg-blue-100' : plano.obAceitarCor === 'red' ? 'bg-red-100' : plano.obAceitarCor === 'gray' ? 'bg-slate-100' : 'bg-emerald-100'}`}>
+                                <option value="green">🟢</option>
+                                <option value="blue">🔵</option>
+                                <option value="red">🔴</option>
+                                <option value="gray">⚪</option>
+                            </select>
+                        </div>
+                      </div>
+                      <div className="flex-1 flex gap-2 items-start">
+                        <div className="flex-1">
+                            <label className="block text-xs font-bold text-slate-600 mb-1">Botão: Recusar Oferta</label>
+                            <input type="text" value={plano.obRecusar} onChange={(e) => atualizarPlanoNoBloco(bloco.id, plano.id, 'obRecusar', e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-500 outline-none text-sm font-semibold"/>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-600 mb-1">Cor</label>
+                            <select value={plano.obRecusarCor || 'red'} onChange={(e) => atualizarPlanoNoBloco(bloco.id, plano.id, 'obRecusarCor', e.target.value)} className={`w-12 h-[38px] border rounded-lg outline-none flex items-center justify-center ${plano.obRecusarCor === 'blue' ? 'bg-blue-100' : plano.obRecusarCor === 'green' ? 'bg-emerald-100' : plano.obRecusarCor === 'gray' ? 'bg-slate-100' : 'bg-red-100'}`}>
+                                <option value="red">🔴</option>
+                                <option value="gray">⚪</option>
+                                <option value="blue">🔵</option>
+                                <option value="green">🟢</option>
+                            </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* PÓS-PAGAMENTO APROVADO */}
+              <div className="bg-emerald-50 rounded-xl p-5 border border-emerald-200 space-y-4">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                  <h5 className="font-extrabold text-emerald-900 text-sm">Entrega Automática (Após Pagamento Aprovado)</h5>
+                </div>
+                
+                <div className="flex flex-col md:flex-row gap-4 pt-2">
+                  <div className="w-full md:w-1/3">
+                    <label className="block text-xs font-bold text-emerald-800 mb-1">Ação de Entrega</label>
+                    <select 
+                      value={plano.posPagamentoAcao} 
+                      onChange={(e) => atualizarPlanoNoBloco(bloco.id, plano.id, 'posPagamentoAcao', e.target.value)}
+                      className="w-full px-3 py-2 border border-emerald-200 bg-white rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-semibold text-slate-700"
+                    >
+                      <option value="canal_vip">Adicionar ao Canal VIP</option>
+                      <option value="link">Acesso a Link Externo</option>
+                      <option value="outro_bot">Enviar para Outro Bot</option>
+                    </select>
+                  </div>
+                  <div className="flex-1 relative">
+                    <label className="block text-xs font-bold text-emerald-800 mb-1">
+                      Destino da Ação
+                    </label>
+                    <div className="relative">
+                      {plano.posPagamentoAcao === 'link' && <LinkIcon className="w-4 h-4 text-emerald-500 absolute left-3 top-2.5" />}
+                      {plano.posPagamentoAcao === 'outro_bot' && <Bot className="w-4 h-4 text-emerald-500 absolute left-3 top-2.5" />}
+                      {plano.posPagamentoAcao === 'canal_vip' && <Users className="w-4 h-4 text-emerald-500 absolute left-3 top-2.5" />}
+                      
+                      {plano.posPagamentoAcao === 'canal_vip' ? (
+                        <div className="flex gap-2">
+                          <select 
+                            value={plano.posPagamentoDestino || ''} 
+                            onChange={(e) => atualizarPlanoNoBloco(bloco.id, plano.id, 'posPagamentoDestino', e.target.value)} 
+                            className="w-full pl-9 pr-3 py-2 border border-emerald-200 bg-white rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-medium"
+                          >
+                            <option value="">Selecione o Canal/Grupo...</option>
+                            {canaisDisponiveis.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                          </select>
+                          <button onClick={fetchCanaisTelegram} disabled={isFetchingCanais} className="shrink-0 p-2 border border-emerald-200 bg-white hover:bg-emerald-50 rounded-lg transition-colors" title="Sincronizar Canais">
+                            <RefreshCw className={`w-5 h-5 text-emerald-600 ${isFetchingCanais ? 'animate-spin' : ''}`} />
+                          </button>
+                        </div>
+                      ) : (
+                        <input 
+                          type="text" 
+                          value={plano.posPagamentoDestino || ''} 
+                          onChange={(e) => atualizarPlanoNoBloco(bloco.id, plano.id, 'posPagamentoDestino', e.target.value)} 
+                          placeholder="Insira a URL, Username..." 
+                          className="w-full pl-9 pr-3 py-2 border border-emerald-200 bg-white rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-medium"
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        ))}
+        {(bloco.planos?.length === 0 || !bloco.planos) && (
+          <p className="text-sm text-slate-400 text-center py-4 border-2 border-dashed border-slate-200 rounded-xl">Nenhum plano configurado neste bloco.</p>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex h-screen bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden">
+      
+      {/* ================= SIDEBAR ================= */}
+      <aside className="w-72 bg-white border-r border-slate-200 flex flex-col shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-20 shrink-0">
+        <div className="p-6 border-b border-slate-100 flex items-center gap-3">
+          <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-md shadow-blue-500/20">
+            <Wand2 className="w-5 h-5 text-white" />
+          </div>
+          <span className="font-extrabold text-xl tracking-tight text-slate-900">HotTrack</span>
+        </div>
+        
+        <div className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+          {menuLateral.map((item, index) => {
+            if (item.tipo === 'header') {
+              return <div key={index} className="pt-6 pb-2 px-3"><p className="text-[11px] font-bold text-slate-400 tracking-wider uppercase">{item.label}</p></div>;
+            }
+
+            const isAtivo = abaAtiva === item.id;
+            const countBlocos = sequenciasGlobais[item.id]?.length || 0;
+
+            return (
+              <button
+                key={item.id}
+                onClick={() => setAbaAtiva(item.id)}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-all duration-200 group ${
+                  isAtivo 
+                    ? 'bg-blue-50/80 text-blue-700 shadow-sm shadow-blue-100/50 border border-blue-100/50' 
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <item.icon className={`w-5 h-5 ${isAtivo ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}`} />
+                  <span className="text-sm font-semibold">{item.label}</span>
+                </div>
+                {countBlocos > 0 && (
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isAtivo ? 'bg-blue-200 text-blue-800' : 'bg-slate-100 text-slate-500'}`}>
+                    {countBlocos}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </aside>
+
+      {/* ================= ÁREA PRINCIPAL ================= */}
+      <main className="flex-1 overflow-y-auto relative pb-32 scroll-smooth bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] bg-fixed">
+        
+        <div className="max-w-4xl mx-auto p-6 md:p-10 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            
+            <div className="bg-white/60 backdrop-blur-md p-6 rounded-2xl border border-white shadow-sm">
+              <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-3">
+                {menuLateral.find(m => m.id === abaAtiva)?.label}
+              </h1>
+              <p className="text-slate-500 mt-2 font-medium">
+                Construa a ordem exata das mensagens desta etapa. Para adicionar múltiplas ações, selecione os blocos no final da página.
+              </p>
+            </div>
+
+            {/* REGRAS GLOBAIS: UPSELL */}
+            {abaAtiva === 'upsell' && (
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-2xl p-6 shadow-sm">
+                <div className="flex items-center gap-2 mb-4">
+                  <TrendingUp className="w-6 h-6 text-blue-600" />
+                  <h3 className="font-extrabold text-blue-900 text-lg">Regras Globais de Upsell</h3>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-bold text-blue-900/80 mb-2">Gatilho de Disparo</label>
+                    <select value={configUpsell.gatilho} onChange={(e) => setConfigUpsell({...configUpsell, gatilho: e.target.value})} className="w-full px-4 py-3 border border-blue-200/60 rounded-xl bg-white outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium text-slate-700 shadow-sm">
+                      <option value="todos">Disparar para QUALQUER plano comprado</option>
+                      <option value="plano_especifico">Disparar apenas num plano específico</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-blue-900/80 mb-2">Momento do Envio</label>
+                    <div className="flex items-center gap-2">
+                      <select value={configUpsell.tipoEnvio} onChange={(e) => setConfigUpsell({...configUpsell, tipoEnvio: e.target.value})} className="flex-1 px-4 py-3 border border-blue-200/60 rounded-xl bg-white outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium text-slate-700 shadow-sm">
+                        <option value="imediato">Enviar imediatamente após aprovação</option>
+                        <option value="delay">Aguardar tempo configurado</option>
+                      </select>
+                      {configUpsell.tipoEnvio === 'delay' && (
+                        <div className="relative">
+                          <input type="number" value={configUpsell.delayMinutos} onChange={(e) => setConfigUpsell({...configUpsell, delayMinutos: Number(e.target.value)})} className="w-24 px-4 py-3 border border-blue-200/60 rounded-xl bg-white outline-none focus:ring-2 focus:ring-blue-500 text-sm font-bold text-center shadow-sm text-slate-700" min="1" />
+                          <span className="absolute right-3 top-3.5 text-xs font-bold text-slate-400">min</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* REGRAS GLOBAIS: DOWNSELL */}
+            {abaAtiva === 'downsell' && (
+              <div className="bg-rose-50 border border-rose-100 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-start gap-4">
+                <div className="p-3 bg-white rounded-xl shadow-sm border border-rose-100 shrink-0 mt-1">
+                  <TrendingDown className="w-7 h-7 text-rose-500" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-rose-900 text-lg">Recuperadores Dinâmicos (Downsell)</h3>
+                  <p className="text-rose-800 text-sm mt-2 leading-relaxed font-medium">
+                    Crie a sua sequência de recuperação. Use o bloco de <strong>Tempo de Espera <Hourglass className="inline w-3 h-3"/></strong> para separar as mensagens.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* TIMELINE DE SEQUÊNCIA */}
+            <div className="relative mt-10">
+              {seqAtual.length > 0 && (
+                <div className="absolute left-[27px] top-6 bottom-6 w-1 bg-slate-200 z-0 rounded-full"></div>
+              )}
+
+              <div className="space-y-6 relative z-10">
+                {seqAtual.map((bloco, index) => {
+                  const isPrimeiro = index === 0;
+                  const isUltimo = index === seqAtual.length - 1;
+                  const isTimer = bloco.tipo === 'timer';
+                  
+                  const configCores = {
+                    texto: { bg: 'bg-blue-100', text: 'text-blue-600', icon: MessageSquare, label: 'Mensagem de Texto' },
+                    midia: { bg: 'bg-purple-100', text: 'text-purple-600', icon: ImageIcon, label: 'Arquivo de Mídia' },
+                    planos: { bg: 'bg-amber-100', text: 'text-amber-600', icon: CreditCard, label: 'Checkout & Botões' },
+                    timer: { bg: 'bg-slate-200', text: 'text-slate-600', icon: Hourglass, label: 'Espera Estratégica' },
+                    editavel: { bg: 'bg-cyan-100', text: 'text-cyan-600', icon: RefreshCw, label: 'Mensagem Editável' },
+                    grupo: { bg: 'bg-indigo-100', text: 'text-indigo-600', icon: UserCheck, label: 'Grupo Temporário' }
+                  }[bloco.tipo];
+
+                  const Icone = configCores.icon;
+
+                  return (
+                    <div key={bloco.id} className="flex gap-4 group">
+                      
+                      {/* Indicador de Ordem / Ícone da Timeline */}
+                      <div className="flex flex-col items-center gap-1 mt-2 shrink-0">
+                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border border-slate-100/50 ${configCores.bg} ${configCores.text}`}>
+                          <Icone className="w-6 h-6" />
+                        </div>
+                        <div className="text-[10px] font-bold text-slate-400 bg-white px-2 py-0.5 rounded-full border border-slate-200 mt-1 shadow-sm">
+                          PASSO {index + 1}
+                        </div>
+                      </div>
+
+                      {/* Card do Bloco */}
+                      <div className={`flex-1 bg-white rounded-2xl shadow-sm border transition-all duration-200 ${bloco.expanded ? 'border-blue-400 shadow-blue-100 ring-4 ring-blue-50' : 'border-slate-200 hover:border-slate-300'}`}>
+                        
+                        <div className="p-4 flex items-center justify-between cursor-pointer" onClick={() => toggleExpandir(bloco.id)}>
+                          <div className="flex-1 flex items-center gap-3">
+                            
+                            <div className="flex flex-col items-center justify-center border-r border-slate-100 pr-3 mr-1">
+                              <button onClick={(e) => { e.stopPropagation(); moverBloco(index, -1); }} disabled={isPrimeiro} className="p-0.5 text-slate-300 hover:text-blue-600 disabled:opacity-20 transition-colors"><ChevronUp className="w-5 h-5"/></button>
+                              <GripVertical className="w-3 h-3 text-slate-300 my-0.5" />
+                              <button onClick={(e) => { e.stopPropagation(); moverBloco(index, 1); }} disabled={isUltimo} className="p-0.5 text-slate-300 hover:text-blue-600 disabled:opacity-20 transition-colors"><ChevronDown className="w-5 h-5"/></button>
+                            </div>
+                            
+                            <div className="w-full">
+                              <input 
+                                type="text" value={bloco.titulo} 
+                                onChange={(e) => atualizarBloco(bloco.id, 'titulo', e.target.value)} onClick={(e) => e.stopPropagation()}
+                                className="font-bold text-slate-800 text-lg bg-transparent outline-none border-b border-transparent hover:border-slate-200 focus:border-blue-50 transition-colors w-full"
+                              />
+                              <div className="flex items-center gap-3 mt-1">
+                                <span className={`text-[11px] font-bold uppercase tracking-wider ${configCores.text}`}>{configCores.label}</span>
+                                {!isTimer && (
+                                  <span className="text-[11px] font-medium text-slate-400 flex items-center gap-1">
+                                    <Clock className="w-3 h-3"/> {bloco.delay}s delay
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 pl-4">
+                            <button onClick={(e) => { e.stopPropagation(); removerBloco(bloco.id); }} className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                              <Trash2 className="w-5 h-5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {bloco.expanded && (
+                          <div className="p-5 border-t border-slate-100 bg-slate-50/50 rounded-b-2xl">
+                            
+                            {/* Controle de Delay Nativo para blocos de mensagem */}
+                            {!isTimer && (
+                              <div className="mb-6 p-4 bg-white rounded-xl border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
+                                <div>
+                                  <p className="text-sm font-bold text-slate-800">Comportamento antes do envio</p>
+                                  <p className="text-xs text-slate-500 mt-0.5">Tempo e simulação de ação no chat.</p>
+                                </div>
+                                <div className="flex items-center gap-2 w-full md:w-auto">
+                                  <select 
+                                    value={bloco.acaoChat} onChange={(e) => atualizarBloco(bloco.id, 'acaoChat', e.target.value)}
+                                    className="flex-1 md:flex-none px-3 py-2 border border-slate-200 rounded-lg text-sm bg-slate-50 font-medium outline-none focus:ring-2 focus:ring-blue-500/20"
+                                  >
+                                    <option value="none">Envio Imediato (Sem aviso)</option>
+                                    <option value="typing">"A escrever..."</option>
+                                    <option value="upload_video">"A gravar vídeo..."</option>
+                                    <option value="upload_photo">"A enviar imagem..."</option>
+                                    <option value="record_voice">"A gravar áudio..."</option>
+                                  </select>
+                                  <div className="flex items-center gap-1 bg-slate-100 px-3 py-2 rounded-lg border border-slate-200">
+                                    <Clock className="w-4 h-4 text-slate-400" />
+                                    <input 
+                                      type="number" min="0" max="60" value={bloco.delay} onChange={(e) => atualizarBloco(bloco.id, 'delay', Number(e.target.value))}
+                                      className="w-10 bg-transparent text-center font-bold text-slate-700 outline-none"
+                                    />
+                                    <span className="text-xs font-bold text-slate-500">s</span>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Renderizador Condicional dos Blocos */}
+                            {bloco.tipo === 'texto' && renderEditorTexto(bloco)}
+                            {bloco.tipo === 'planos' && renderEditorPlanos(bloco)}
+                            {bloco.tipo === 'timer' && renderEditorTimer(bloco)}
+                            {bloco.tipo === 'editavel' && renderEditorEditavel(bloco)}
+                            {bloco.tipo === 'grupo' && renderEditorGrupo(bloco)}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {seqAtual.length === 0 && (
+                  <div className="py-16 px-6 border-2 border-dashed border-slate-300 rounded-2xl flex flex-col items-center justify-center text-center bg-white/50">
+                    <div className="w-16 h-16 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mb-4">
+                      <Plus className="w-8 h-8" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-800">Esta etapa está vazia</h3>
+                    <p className="text-slate-500 mt-2 max-w-md">
+                      Comece adicionando a primeira mensagem ou ação que o cliente receberá nesta etapa.
+                    </p>
+                  </div>
+                )}
+
+                {/* --- MENU ADICIONAR BLOCOS --- */}
+                <div className="flex gap-4 pt-4 mt-8 relative z-10">
+                  {seqAtual.length > 0 && (
+                    <div className="w-14 shrink-0 flex justify-center">
+                      <div className="w-10 h-10 rounded-full bg-white border-2 border-dashed border-slate-300 flex items-center justify-center text-slate-400 shadow-sm">
+                        <Plus className="w-5 h-5" />
+                      </div>
+                    </div>
+                  )}
+                  <div className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 ${seqAtual.length === 0 ? 'w-full' : 'flex-1'}`}>
+                    <button onClick={() => adicionarBloco('texto')} className="flex flex-col items-center justify-center gap-1.5 py-3 bg-white border border-slate-200 hover:border-blue-400 hover:shadow-md hover:shadow-blue-500/10 rounded-xl transition-all text-xs font-bold text-slate-700 group">
+                      <div className="p-1.5 bg-blue-100 text-blue-600 rounded-lg group-hover:scale-110 transition-transform"><MessageSquare className="w-4 h-4"/></div>
+                      + Texto
+                    </button>
+                    <button onClick={() => adicionarBloco('editavel')} className="flex flex-col items-center justify-center gap-1.5 py-3 bg-white border border-slate-200 hover:border-cyan-400 hover:shadow-md hover:shadow-cyan-500/10 rounded-xl transition-all text-xs font-bold text-slate-700 group">
+                      <div className="p-1.5 bg-cyan-100 text-cyan-600 rounded-lg group-hover:scale-110 transition-transform"><RefreshCw className="w-4 h-4"/></div>
+                      + Editável
+                    </button>
+                    <button onClick={() => adicionarBloco('planos')} className="flex flex-col items-center justify-center gap-1.5 py-3 bg-white border border-slate-200 hover:border-amber-400 hover:shadow-md hover:shadow-amber-500/10 rounded-xl transition-all text-xs font-bold text-slate-700 group">
+                      <div className="p-1.5 bg-amber-100 text-amber-600 rounded-lg group-hover:scale-110 transition-transform"><CreditCard className="w-4 h-4"/></div>
+                      + Checkout
+                    </button>
+                    <button onClick={() => adicionarBloco('timer')} className="flex flex-col items-center justify-center gap-1.5 py-3 bg-white border border-slate-200 hover:border-slate-400 hover:shadow-md hover:shadow-slate-500/10 rounded-xl transition-all text-xs font-bold text-slate-700 group">
+                      <div className="p-1.5 bg-slate-100 text-slate-600 rounded-lg group-hover:scale-110 transition-transform"><Hourglass className="w-4 h-4"/></div>
+                      + Espera
+                    </button>
+                    <button onClick={() => adicionarBloco('grupo')} className="flex flex-col items-center justify-center gap-1.5 py-3 bg-white border border-slate-200 hover:border-indigo-400 hover:shadow-md hover:shadow-indigo-500/10 rounded-xl transition-all text-xs font-bold text-slate-700 group">
+                      <div className="p-1.5 bg-indigo-100 text-indigo-600 rounded-lg group-hover:scale-110 transition-transform"><UserCheck className="w-4 h-4"/></div>
+                      + Grupo
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+        </div>
+      </main>
+
+      {/* ================= BARRA FLUTUANTE DE SALVAR E EXPORTAR ================= */}
+      <div className="fixed bottom-0 right-0 left-72 bg-white/80 backdrop-blur-xl border-t border-slate-200/80 p-4 z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.03)]">
+        <div className="max-w-5xl mx-auto flex justify-between items-center gap-3">
+          <>
+            <div className="flex items-center gap-2 text-sm font-medium text-slate-500 hidden sm:flex">
+              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                Funil de <strong className="text-slate-800">{menuLateral.find(m => m.id === abaAtiva)?.label}</strong> tem {seqAtual.length} passo(s).
+            </div>
+            <div className="flex w-full sm:w-auto gap-3">
+              <button 
+                onClick={handleExportar}
+                className="flex-1 sm:flex-none px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl shadow-md flex items-center justify-center gap-2 transition-all"
+              >
+                <Code className="w-5 h-5" /> Exportar Código
+              </button>
+              <button className="flex-1 sm:flex-none px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg shadow-blue-500/30 hover:-translate-y-0.5 transition-all">
+                Salvar Alterações
+              </button>
+            </div>
+          </>
+        </div>
+      </div>
+
+      {/* MODAL DE EXPORTAÇÃO */}
+      {showExportModal && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between p-6 border-b border-slate-100">
+              <div>
+                <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                  <Code className="w-6 h-6 text-blue-600" /> Código Python Gerado
+                </h2>
+                <p className="text-sm text-slate-500 mt-1">Copie este código e cole no seu Google Colab. Ele reproduz exatamente o que configurou.</p>
+              </div>
+              <button onClick={() => setShowExportModal(false)} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto p-6 bg-slate-50">
+              <pre className="text-xs sm:text-sm text-slate-800 font-mono bg-slate-900 text-slate-50 p-5 rounded-xl overflow-x-auto shadow-inner">
+                <code>{codigoGerado}</code>
+              </pre>
+            </div>
+            
+            <div className="p-6 border-t border-slate-100 bg-white rounded-b-2xl flex justify-between items-center">
+              <span className="text-sm text-slate-500 italic">O código inclui variáveis dinâmicas, grupos e fluxos de checkout.</span>
+              <button 
+                onClick={copiarCodigo}
+                className={`px-6 py-2.5 font-bold rounded-xl flex items-center gap-2 transition-all ${copiado ? 'bg-emerald-500 text-white' : 'bg-blue-100 text-blue-700 hover:bg-blue-200'}`}
+              >
+                {copiado ? <><CheckCircle2 className="w-5 h-5"/> Copiado!</> : <><Copy className="w-5 h-5"/> Copiar Código</>}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
